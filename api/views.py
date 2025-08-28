@@ -10,7 +10,19 @@ from django.db.models import Q
 class CustomResponseViewSet(viewsets.ModelViewSet):
 	def list(self, request, *args, **kwargs):
 		response = super().list(request, *args, **kwargs)
-		return self._format_response(response.data, details='Consulta exitosa')
+		# Si la respuesta es paginada, incluye el total
+		data = response.data
+		total = None
+		if isinstance(data, dict) and 'results' in data:
+			results = data['results']
+			total = data.get('count', len(results))
+			data = results
+		else:
+			total = len(data) if isinstance(data, list) else 1
+		resp = self._format_response(data, details='Consulta exitosa')
+		if total is not None:
+			resp.data['total'] = total
+		return resp
 
 	def retrieve(self, request, *args, **kwargs):
 		response = super().retrieve(request, *args, **kwargs)
