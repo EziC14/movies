@@ -1,0 +1,10 @@
+DEBUG=True
+SECRET_KEY='django-insecure-2v+%e+ltvd#u0&l(1)#1(qnv)ezi%j(!pg7fj8uaj%1j#*6+0x'
+ALLOWED_HOSTS=127.0.0.1,localhost
+DB_NAME=db_movies
+DB_USER=postgres
+DB_PASSWORD=contrasena
+DB_HOST=host.docker.internal
+DB_PORT=5432
+PORT_WEB=9000
+PORT=8000

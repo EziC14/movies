@@ -1,15 +1,31 @@
 services:
-  postgres:
-    image: postgres:16-alpine
-    container_name: postgres_finance
-    environment:
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
-      POSTGRES_USER: ${DB_USER}
-      POSTGRES_DB: ${DB_NAME}
+  web:
+    image: ezic14/movies.web:latest
+    container_name: movies-web
+    restart: unless-stopped
     ports:
-      - "${DB_PORT}:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - ${PORT_WEB}:80
+    networks:
+      - npm
+    depends_on:
+      - app
 
-volumes:
-  postgres_data:
+  app:
+    image: ezic14/movies.api:latest
+    container_name: movies-app
+    ports:
+      - ${PORT}:${PORT}
+    environment:
+      DEBUG: ${DEBUG}
+      SECRET_KEY: ${SECRET_KEY}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
+      DB_HOST: ${DB_HOST}
+      DB_PORT: ${DB_PORT}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS}
+    networks:
+      - npm
+
+networks:
+  npm:
+    driver: bridge
