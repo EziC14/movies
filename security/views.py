@@ -35,19 +35,24 @@ class UserLoginView(APIView):
                 "message": "El usuario o contraseña son incorrectos"
             }, status=status.HTTP_401_UNAUTHORIZED)
 
+        model = UserProfile.objects.select_related('user').get(email=username)
+        
         try:
             refresh = RefreshToken.for_user(user)
 
+            user_info = {
+                'id': model.uuid if model and model.uuid else "",
+                'name': model.complete_name(),
+                'email': model.email,
+                'phone': model.phone,
+                'rol': 'ADM'
+            }
+            
             return Response({
-                'status': 'OK',
-                'message': 'Autenticación exitosa',
-                'data': {
-                    'name': user.first_name,
-                    'lastname': user.last_name,
-                    'username': user.username,
-                    'email': user.email,
-                    'token': str(refresh.access_token),
-                }
+                'confirmation': 'Autenticación exitosa',
+                'user': user_info,
+                'refresh': str(refresh),
+                'access': str(refresh.access_token),
             })
         except Exception as e:
             return Response({
@@ -60,47 +65,33 @@ class VerifyView(APIView):
     permission_classes = (AllowAny,)
 
     def post(self, request, *args, **kwargs):
-        token = request.data.get('token')
-        if not token:
-            return Response({
-                'status': 'ERROR', 
-                'message': 'Token requerido'
-            }, status=status.HTTP_400_BAD_REQUEST)
+        serializer = TokenVerifySerializer(data=request.data)
 
         try:
-            serializer = TokenVerifySerializer(data=request.data)
             serializer.is_valid(raise_exception=True)
-            
-            access_token_obj = AccessToken(token)
+            access_token_obj = AccessToken(request.data['token'])
             user_id = access_token_obj['user_id']
             user = User.objects.get(id=user_id)
-            
-            return Response({
-                'status': 'OK',
-                'message': 'Token verificado correctamente',
-                'data': {
+
+            model = UserProfile.objects.select_related('user').get(user=user)
+                
+            if model:
+                user_info = {
+                    'id': model.uuid if model and model.uuid else "",
                     'name': user.first_name,
                     'lastname': user.last_name,
                     'username': user.username,
-                    'email': user.email,
-                    'token': token,
-                },
+                    'email': model.email,
+                    'phone': model.phone,
+                    'rol': 'ADM'
+                }
+                # Respuesta con confirmación de autenticación y tokens
+            return Response({
+                'user': user_info,
+                'access': request.data['token'],
             })
-        except User.DoesNotExist:
-            return Response({
-                'status': 'ERROR', 
-                'message': 'Usuario no encontrado'
-            }, status=status.HTTP_404_NOT_FOUND)
-        except (TokenError, InvalidToken) as e:
-            return Response({
-                'status': 'ERROR', 
-                'message': 'Token inválido'
-            }, status=status.HTTP_401_UNAUTHORIZED)
-        except Exception as e:
-            return Response({
-                'status': 'ERROR', 
-                'message': 'Error interno del servidor'
-            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        except TokenError as e:
+            return Response({'detail': str(e)}, status=status.HTTP_401_UNAUTHORIZED)
         
 class UserRegister(APIView):
     permission_classes = (AllowAny,)
